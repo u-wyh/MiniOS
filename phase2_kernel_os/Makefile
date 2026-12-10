@@ -51,7 +51,7 @@ VGA_OBJ = $(BUILD_DIR)/vga.o
 SWITCH_OBJ = $(BUILD_DIR)/switch.o
 KERNEL_ELF = $(BUILD_DIR)/kernel.elf
 
-CFLAGS = -m32 -ffreestanding -fno-pie -fno-stack-protector -Wall -Wextra -O0 -Iinclude
+CFLAGS = -m32 -ffreestanding -fno-pie -fno-stack-protector -Wall -Wextra -O0 -Iinclude -MMD -MP
 LDFLAGS = -m elf_i386 -T linker.ld -nostdlib
 
 .PHONY: all run clean
@@ -138,3 +138,5 @@ run: $(KERNEL_ELF)
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+-include $(wildcard $(BUILD_DIR)/*.d)
