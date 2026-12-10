@@ -1,0 +1,39 @@
+name: MiniOS builds
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ make nasm
+      - name: Build and start the userspace shell
+        run: |
+          make -C phase1
+          printf 'help\nexit\n' | timeout 5s phase1/MiniOS > /tmp/minios-shell.txt
+          cat /tmp/minios-shell.txt
+          grep -F 'MiniOS>' /tmp/minios-shell.txt
+      - name: Reject malformed memory commands
+        run: |
+          printf 'mem alloc 16x\nmem alloc 1024\nmem free 1x\nmem alloc 1\nmem free 1\nexit\n' | timeout 5s phase1/MiniOS > /tmp/minios-memory.txt
+          cat /tmp/minios-memory.txt
+          test "$(grep -c 'Invalid argument' /tmp/minios-memory.txt)" -eq 2
+          grep -F 'allocated block id=1 size=1024' /tmp/minios-memory.txt
+          grep -F 'Allocation failed: not enough memory' /tmp/minios-memory.txt
+          grep -F 'freed block id=1' /tmp/minios-memory.txt
+      - name: Build the 32-bit kernel
+        run: |
+          make -C phase2_kernel_os
+          test -s phase2_kernel_os/build/kernel.elf
