@@ -2,6 +2,7 @@
 
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <string>
 
 // 初始化逻辑内存池：总容量 1024 bytes，块 id 从 1 开始递增。
@@ -28,7 +29,7 @@ int MemoryManager::alloc(std::size_t size) {
         }
     }
 
-    if (usedSize + size > totalSize) {
+    if (size > totalSize - usedSize) {
         return -1;
     }
 
@@ -105,14 +106,16 @@ bool executeMemoryCommand(const std::vector<std::string>& tokens) {
         }
 
         long long size = 0;
+        std::size_t parsed = 0;
         try {
-            size = std::stoll(tokens[2]);
+            size = std::stoll(tokens[2], &parsed);
         } catch (...) {
             std::cout << "Invalid argument\n";
             return true;
         }
 
-        if (size <= 0) {
+        if (parsed != tokens[2].size() || size <= 0 ||
+            static_cast<unsigned long long>(size) > std::numeric_limits<std::size_t>::max()) {
             std::cout << "Invalid argument\n";
             return true;
         }
@@ -134,14 +137,15 @@ bool executeMemoryCommand(const std::vector<std::string>& tokens) {
         }
 
         int id = 0;
+        std::size_t parsed = 0;
         try {
-            id = std::stoi(tokens[2]);
+            id = std::stoi(tokens[2], &parsed);
         } catch (...) {
             std::cout << "Invalid argument\n";
             return true;
         }
 
-        if (!g_memoryManager.freeBlock(id)) {
+        if (parsed != tokens[2].size() || !g_memoryManager.freeBlock(id)) {
             std::cout << "Invalid argument\n";
             return true;
         }
